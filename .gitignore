@@ -1,0 +1,84 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# MongoDB
+*.bson
+
+# Temporary / log files
+*.tmp
+*.log
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Certificates, keys, backups & generated artifacts
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
+reports/
+release/
+verification/
+node_modules/
+frontend/dist/
+.pytest_cache/
+!.env.example
+!.env.production.example
+
+.mongodb/
+
+# Additional private/local material
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+*.zip
+*.7z
+*.rar
+*.har
+*.log.*
+*.local
+*.secret
+*.secrets
+*.crt
+*.cer
+*.jks
+*.keystore
+credentials.json
+secrets.json
+service-account*.json
+uploads/
+logs/
+tmp/
+temp/
+coverage/
+.coverage
+*.coverage
+.idea/
+.vscode/
+# Local verification and production operational records
+ATLAS_MIGRATION_PLAN.md
+ATLAS_READINESS.md
+BROWSER_TEST_REPORT.md
+BUG_FIX_REPORT.md
+FINAL_VERIFICATION_REPORT.md
+PERFORMANCE_REPORT.md
+PROJECT_STATUS.md
+SECURITY_AUDIT.md
+SECURITY_HARDENING_REPORT.md
+SECURITY_TEST_REPORT.md
+TEST_REPORT.md
