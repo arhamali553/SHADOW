@@ -1,3 +1,4 @@
+import { Motion } from './components/Motion';
 /**
  * SHADOW - Main Application Router (Guest-First Architecture)
  * - Root (/) renders the public LandingPage (no forced login).
@@ -63,6 +64,7 @@ function App() {
     <ErrorBoundary>
       <Router>
         <AuthProvider>
+          <Motion />
           <Routes>
           {/* Public Landing Page (NO forced login on startup) */}
           <Route

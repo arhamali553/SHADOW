@@ -1,3 +1,4 @@
+import ShieldArt from '../components/ShieldArt';
 /**
  * Polished Minimalist SHADOW Landing Page with 64px Mobile Hamburger Navigation.
  */
@@ -29,7 +30,7 @@ export default function LandingPage() {
             onClick={toggleTheme}
             aria-label="Toggle theme"
           >
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            <span className="swap" data-alt={theme !== 'dark'} aria-hidden="true"><Sun size={18}/><Moon size={18}/></span>
           </button>
           {isAuthenticated && user ? (
             <Link to="/dashboard" className="btn-primary">
@@ -74,7 +75,7 @@ export default function LandingPage() {
           aria-label="Toggle navigation menu"
           aria-expanded={mobileOpen}
         >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          <span className="swap" data-alt={mobileOpen} aria-hidden="true"><Menu size={20}/><X size={20}/></span>
         </button>
       </header>
 
@@ -134,33 +135,37 @@ export default function LandingPage() {
       )}
 
       <section className="hero">
-        <h1>Security Made Simple.</h1>
+        <div className="intro">
+        <div className="eyebrow"><ShieldCheck size={16}/> Website security review</div>
+        <h1>Security <span>Made Simple.</span></h1>
         <p>
-          Review your website&apos;s security data, understand potential issues and get clear recommendations in one place.
+          Review your security files, understand what matters, and get clear steps to fix each issue.
         </p>
         <div className="hero-actions">
           <Link to="/analysis" className="btn-primary">
-            Start Analysis <ArrowRight size={16} />
+            <span>Start Analysis <ArrowRight size={17} /></span>
           </Link>
           <Link to="/sample-report" className="btn-secondary">
             View Sample Report
           </Link>
         </div>
 
-        <div className="preview-frame" aria-label="Product interface preview">
+        </div>
+        <ShieldArt />
+        <div className="preview-frame">
           <div className="grid-3">
             <div className="feature-card">
-              <ShieldCheck size={20} color="#00D98B" style={{ marginBottom: '8px' }} />
+              <ShieldCheck size={20} color="var(--accent-primary)" style={{ marginBottom: '8px' }} />
               <h3>Plain-English Findings</h3>
               <p>See what was found, why it matters, and how to fix it without security jargon.</p>
             </div>
             <div className="feature-card">
-              <Lock size={20} color="#00D98B" style={{ marginBottom: '8px' }} />
+              <Lock size={20} color="var(--accent-primary)" style={{ marginBottom: '8px' }} />
               <h3>Private by Design</h3>
               <p>Sensitive tokens and cookies are automatically hidden before results appear.</p>
             </div>
             <div className="feature-card">
-              <FileCheck size={20} color="#00D98B" style={{ marginBottom: '8px' }} />
+              <FileCheck size={20} color="var(--accent-primary)" style={{ marginBottom: '8px' }} />
               <h3>Ready-to-Share Reports</h3>
               <p>Download clean PDF, HTML, CSV, or JSON reports whenever you need them.</p>
             </div>

@@ -1,3 +1,4 @@
+import { Counter } from '../components/Motion';
 /**
  * Analytics page.
  * Analytics dashboard with charts, severity distribution,
@@ -135,40 +136,40 @@ export default function Analytics() {
         <div className="stat-grid">
           <div className="stat-item">
             <span className="stat-label">Total Vulnerabilities</span>
-            <span className="stat-value">{summary?.total_vulnerabilities || 0}</span>
+            <span className="stat-value"><Counter value={summary?.total_vulnerabilities || 0}/></span>
           </div>
           <div className="stat-item">
             <span className="stat-label">Total Assessments</span>
-            <span className="stat-value">{summary?.total_assessments || 0}</span>
+            <span className="stat-value"><Counter value={summary?.total_assessments || 0}/></span>
           </div>
           <div className="stat-item">
             <span className="stat-label">Critical</span>
             <span className="stat-value" style={{ color: SEVERITY_COLORS.critical }}>
-              {summary?.severity_distribution?.critical || 0}
+              <Counter value={summary?.severity_distribution?.critical || 0}/>
             </span>
           </div>
           <div className="stat-item">
             <span className="stat-label">High</span>
             <span className="stat-value" style={{ color: SEVERITY_COLORS.high }}>
-              {summary?.severity_distribution?.high || 0}
+              <Counter value={summary?.severity_distribution?.high || 0}/>
             </span>
           </div>
           <div className="stat-item">
             <span className="stat-label">Medium</span>
             <span className="stat-value" style={{ color: SEVERITY_COLORS.medium }}>
-              {summary?.severity_distribution?.medium || 0}
+              <Counter value={summary?.severity_distribution?.medium || 0}/>
             </span>
           </div>
           <div className="stat-item">
             <span className="stat-label">Low</span>
             <span className="stat-value" style={{ color: SEVERITY_COLORS.low }}>
-              {summary?.severity_distribution?.low || 0}
+              <Counter value={summary?.severity_distribution?.low || 0}/>
             </span>
           </div>
           <div className="stat-item">
             <span className="stat-label">Informational</span>
             <span className="stat-value" style={{ color: SEVERITY_COLORS.info }}>
-              {summary?.severity_distribution?.info || 0}
+              <Counter value={summary?.severity_distribution?.info || 0}/>
             </span>
           </div>
         </div>
@@ -266,7 +267,7 @@ export default function Analytics() {
             <div className="progress-item">
               <span className="progress-label">Completion</span>
               <span className="progress-value" style={{ color: '#00cc66', fontWeight: 'bold' }}>
-                {remediation.completion_percentage}%
+                <Counter value={remediation.completion_percentage}/>%
               </span>
             </div>
             <div style={{ marginTop: '1rem', backgroundColor: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '4px', height: '20px', overflow: 'hidden' }}>

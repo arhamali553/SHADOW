@@ -6,6 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useAuthHook } from '../hooks/useAuth';
 import { reportApi } from '../api/apiService';
 
 const STATUS_COLORS = {
@@ -18,6 +19,7 @@ const STATUS_COLORS = {
 export default function ReportDetail() {
   const navigate = useNavigate();
   const { reportId } = useParams();
+  const { isAuthenticated } = useAuthHook();
 
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -33,8 +35,22 @@ export default function ReportDetail() {
       .then(data => { if (!signal.aborted) setReport(data); })
       .catch(err => { if (!signal.aborted) setError(err.message || 'Failed to load report details'); })
       .finally(() => { if (!signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [reportId]);
+
+    // On cross-account sign-out, clear private report state and navigate away
+    // so a newly signed-in account never sees the previous user's report URL.
+    const onSignedOut = () => {
+      setReport(null);
+      setError(null);
+      setLoading(false);
+      controller.abort();
+      navigate('/dashboard', { replace: true });
+    };
+    window.addEventListener('shadow:signed-out', onSignedOut);
+    return () => {
+      controller.abort();
+      window.removeEventListener('shadow:signed-out', onSignedOut);
+    };
+  }, [reportId, navigate, isAuthenticated]);
 
   const handleDownload = async () => {
     if (!report) return;

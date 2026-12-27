@@ -89,10 +89,13 @@ export default function Targets() {
     }
   };
 
-  const handleDelete = async (targetId) => {
+  const handleDelete = async (targetId, row) => {
     if (!window.confirm('Are you sure you want to delete this target?')) return;
     try {
       await targetApi.remove(targetId);
+      if (row?.isConnected && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        await row.animate({opacity:[1,0],translate:['0','-8px']},{duration:140,fill:'forwards'}).finished.catch(() => {});
+      }
       await loadTargets();
     } catch (err) {
       setError(err.message || 'Failed to delete target');
@@ -226,7 +229,7 @@ export default function Targets() {
                   <td>
                     <button
                       className="btn btn-danger"
-                      onClick={() => handleDelete(target.id)}
+                      onClick={e => handleDelete(target.id, e.currentTarget.closest('tr'))}
                     >
                       Delete
                     </button>

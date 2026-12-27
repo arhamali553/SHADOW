@@ -12,7 +12,7 @@ CASES = ("registration", "login", "rotation", "reviews", "reports", "notificatio
          "ownership", "admin", "recovery", "audit")
 
 
-def exercise(database, case, tmp_path, monkeypatch):
+def exercise(database, case, tmp_path, monkeypatch, *, restart=None):
     from app.core.config import settings
     from app.core.database import db
     from app.core.security import verify_password
@@ -103,6 +103,10 @@ def exercise(database, case, tmp_path, monkeypatch):
                 res = client.post(path+"/report", json={"title":"Trial","report_format":"json"})
                 assert res.status_code == 200
                 report = res.json()["report_id"]
+                if restart is not None:
+                    database = restart()
+                    assert db.database is database
+                    assert client.get("/auth/me").json()["id"] == uid
                 assert client.get("/reports").json()[0]["id"] == report
                 assert client.get("/reports/"+report+"/download").json()["target"] == "trial.zip"
                 if case in ("ownership", "admin_ownership"):

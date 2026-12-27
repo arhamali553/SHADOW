@@ -1,3 +1,4 @@
+import { useIndicator } from '../components/Motion';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getAuthToken, safeFetch, projectReviewApi } from '../api/apiService';
@@ -58,6 +59,7 @@ export default function ProjectReviewUpload() {
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
+  const indicator = useIndicator(result ? activeTab : null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportMsg, setReportMsg] = useState('');
   const [lastReport, setLastReport] = useState(null);
@@ -195,9 +197,9 @@ export default function ProjectReviewUpload() {
             </div>
             <button type="button" className="btn-secondary" onClick={reset}>New Review</button>
           </div>
-          <div className="stepper" aria-label="Result tabs" style={{ flexWrap: 'wrap' }}>
+          <div ref={indicator} className="stepper moving-tabs" aria-label="Result tabs" style={{ flexWrap: 'wrap' }}>
             {TABS.map((t) => (
-              <span key={t.id} className={`step-pill ${activeTab === t.id ? 'active' : ''}`} style={{ cursor: 'pointer' }} onClick={() => setActiveTab(t.id)}>{t.label}</span>
+              <button type="button" aria-pressed={activeTab === t.id} key={t.id} className={`step-pill ${activeTab === t.id ? 'active' : ''}`} style={{ cursor: 'pointer' }} onClick={() => setActiveTab(t.id)}>{t.label}</button>
             ))}
           </div>
 

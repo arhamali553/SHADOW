@@ -30,3 +30,18 @@ def check_roundtrip():
         finally:
             assert collection.delete_one({"_id": key, "owner_id": owner}).deleted_count == 1
     return verify
+
+
+@pytest.fixture
+def live_ai_provider():
+    """Explicit opt-in only. Never include project or user data."""
+    import os
+    from urllib.parse import urlsplit
+    if os.environ.get("SHADOW_RUN_LIVE_AI") != "1":
+        pytest.skip("Live AI disabled. Set SHADOW_RUN_LIVE_AI=1 to test the provider.")
+    from app.core.config import settings
+    from app.services.ai.provider import create_provider
+    endpoint = urlsplit(settings.ai_api_url)
+    if not settings.ai_api_key or endpoint.scheme != "https" or not endpoint.hostname:
+        pytest.fail("Live AI requires AI_API_KEY and an HTTPS AI_API_URL")
+    return create_provider()

@@ -392,7 +392,7 @@ class AIService:
                     messages=provider_messages,
                     temperature=settings.ai_temperature,
                     max_tokens=settings.ai_max_tokens,
-                    stream=settings.ai_streaming_enabled,
+                    stream=False,  # This endpoint returns a single JSON response.
                 )
             )
         except AIProviderAuthenticationError as exc:
@@ -405,6 +405,8 @@ class AIService:
             raise AIProviderError(str(exc))
 
         assistant_content = result.get("content", "")
+        if not isinstance(assistant_content, str) or not assistant_content.strip():
+            raise AIProviderError("Provider returned an empty response")
         output_tokens = result.get("output_tokens", 0)
         total_tokens = result.get("total_tokens", input_tokens + output_tokens)
 

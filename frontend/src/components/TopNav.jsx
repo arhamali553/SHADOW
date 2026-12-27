@@ -59,7 +59,7 @@ export function TopNav({ setIsOpen }) {
             onClick={toggleTheme}
             aria-label="Toggle theme"
           >
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            <span className="swap" data-alt={theme !== 'dark'} aria-hidden="true"><Sun size={18}/><Moon size={18}/></span>
           </button>
           {isAuthenticated && user ? (
             <>

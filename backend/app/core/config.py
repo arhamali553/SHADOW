@@ -60,10 +60,13 @@ class Settings:
             os.getenv("VULN_MAX_FINDINGS_PER_SCAN", "100")
         )
         # AI Assistant configuration
-        self.ai_provider = os.getenv("AI_PROVIDER", "openai")
+        self.gemini_api_key = os.getenv("GEMINI_API_KEY", "")
+        self.ai_api_key = os.getenv("AI_API_KEY", "") or self.gemini_api_key
+        default_provider = "gemini" if self.gemini_api_key and not os.getenv("AI_PROVIDER") else os.getenv("AI_PROVIDER", "openai")
+        self.ai_provider = default_provider
         self.ai_api_url = os.getenv("AI_API_URL", "https://api.openai.com/v1")
-        self.ai_api_key = os.getenv("AI_API_KEY", "")
-        self.ai_model = os.getenv("AI_MODEL", "gpt-3.5-turbo")
+        default_model = "gemini-2.5-flash" if self.ai_provider == "gemini" and not os.getenv("AI_MODEL") else os.getenv("AI_MODEL", "gpt-3.5-turbo")
+        self.ai_model = default_model
         self.ai_max_tokens = int(os.getenv("AI_MAX_TOKENS", "2000"))
         self.ai_temperature = float(os.getenv("AI_TEMPERATURE", "0.7"))
         self.ai_requests_per_minute = int(os.getenv("AI_REQUESTS_PER_MINUTE", "20"))

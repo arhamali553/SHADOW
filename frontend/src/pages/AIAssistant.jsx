@@ -24,7 +24,7 @@ export default function AIAssistant() {
   useEffect(() => {
     aiApi
       .connection()
-      .then((res) => setAvailable(Boolean(res?.connected)))
+      .then((res) => setAvailable(Boolean(res?.available ?? res?.connected)))
       .catch(() => setAvailable(false));
   }, []);
 

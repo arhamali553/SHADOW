@@ -1,15 +1,18 @@
+import { ChartNoAxesColumn, CircleAlert, CircleCheck } from 'lucide-react';
+import { Counter } from '../components/Motion';
 /**
  * Simplified SHADOW Dashboard (Guest & Authenticated).
  * Maximum 3 summary cards, 1 primary New Analysis button, Recent Reports, AI Assistant access.
  */
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuthHook } from '../hooks/useAuth';
 import { assessmentApi, reportApi, vulnApi, projectReviewApi } from '../api/apiService';
 
 export default function Dashboard() {
-  const { user, isAuthenticated } = useAuthHook();
+  const { user, isAuthenticated, logout } = useAuthHook();
+  const navigate = useNavigate();
   const [assessments, setAssessments] = useState([]);
   const [reports, setReports] = useState([]);
   const [projectStats, setProjectStats] = useState(null);
@@ -17,6 +20,20 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     let active = true;
+
+    // On cross-account sign-out, clear cached dashboard data so a newly
+    // signed-in account never sees the previous user's private reports/assessments.
+    const onSignedOut = () => {
+      active = false;
+      setAssessments([]);
+      setReports([]);
+      setProjectStats(null);
+      setSummary(null);
+      setLoading(false);
+      navigate('/dashboard', { replace: true });
+    };
+    window.addEventListener('shadow:signed-out', onSignedOut);
+
     if (!isAuthenticated) return;
     setLoading(true);
     Promise.all([
@@ -37,8 +54,9 @@ export default function Dashboard() {
       });
     return () => {
       active = false;
+      window.removeEventListener('shadow:signed-out', onSignedOut);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, navigate, logout]);
 
   if (!isAuthenticated || !user) {
     return (
@@ -103,17 +121,20 @@ export default function Dashboard() {
       {loading && <p className="muted">Loading your summary...</p>}
 
       <div className="grid-3" style={{ marginBottom: '1.5rem' }}>
-        <div className="card">
+        <div className="card metric">
+          <ChartNoAxesColumn aria-hidden="true" size={20}/>
           <div className="muted">Total Analyses</div>
-          <div className="status-value">{totalAnalyses}</div>
+          <div className="status-value"><Counter value={totalAnalyses}/></div>
         </div>
-        <div className="card">
+        <div className="card metric">
+          <CircleAlert aria-hidden="true" size={20}/>
           <div className="muted">Issues Found</div>
-          <div className="status-value">{issuesFound}</div>
+          <div className="status-value"><Counter value={issuesFound}/></div>
         </div>
-        <div className="card">
+        <div className="card metric">
+          <CircleCheck aria-hidden="true" size={20}/>
           <div className="muted">Issues Resolved</div>
-          <div className="status-value">{issuesResolved}</div>
+          <div className="status-value"><Counter value={issuesResolved}/></div>
         </div>
       </div>
 

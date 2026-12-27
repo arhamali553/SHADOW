@@ -16,6 +16,7 @@ class AIProvider(str, Enum):
     OPENAI = "openai"
     AZURE_OPENAI = "azure_openai"
     ANTHROPIC = "anthropic"
+    GEMINI = "gemini"
     OLLAMA = "ollama"
     CUSTOM = "custom"
 

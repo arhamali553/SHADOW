@@ -50,7 +50,19 @@ export default function Login() {
 
     login(formData).then((result) => {
       if (result.success) {
-        const dest = sanitizeRedirectPath(location.state?.from) || '/dashboard';
+        // Redirect to the user's own dashboard by default. Only honor a
+        // saved "from" destination when it is a safe, non-resource-specific
+        // path (e.g. /dashboard, /reports, /analysis). Never redirect to a
+        // previous account's resource-specific URL such as /reports/:id.
+        const from = location.state?.from;
+        const safeFrom =
+          from && typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')
+            ? from
+            : null;
+        const isResourceSpecific = /\/reports\/\d|\/vulnerabilities\/\d|\/assessments\/\d|\/recon\/\d|\/assets\/\d|\/targets\/\d/.test(safeFrom || '');
+        const dest = !isResourceSpecific && sanitizeRedirectPath(safeFrom)
+          ? sanitizeRedirectPath(safeFrom)
+          : '/dashboard';
         navigate(dest, { replace: true });
       } else {
         setSubmitError(result.error || 'Login failed');

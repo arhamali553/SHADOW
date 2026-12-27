@@ -643,19 +643,20 @@ class TestAIModels:
         assert status.available is True
 
 
-class TestAIServicePending:
-    """Database/AI provider integration tests - skipped if not connected."""
+def test_live_ai_completion(live_ai_provider):
+    import asyncio
 
-    def test_ai_integration_pending(self):
-        from app.core.database import is_connected
-
-        from app.core.config import settings
-        if not is_connected() or not settings.ai_api_key:
-            pytest.skip(
-                "Live AI integration requires an external AI provider and a connected test database. "
-                "No external calls are made by the offline suite."
+    async def verify():
+        try:
+            reply = await live_ai_provider.chat_completion(
+                [{"role": "user", "content": "Reply with the word hello."}],
+                temperature=0.7, max_tokens=32, stream=False,
             )
-        assert True
+            assert reply["content"].strip()
+        finally:
+            await live_ai_provider.close()
+
+    asyncio.run(verify())
 
 
 # =============================================================================

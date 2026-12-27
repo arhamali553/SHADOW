@@ -1,3 +1,5 @@
+import { useIndicator } from '../components/Motion';
+import { Counter } from '../components/Motion';
 /**
  * Polished SHADOW Admin Panel (Admin role only).
  * Full-width responsive tables, themed inputs/dropdowns, Active/Disabled badges,
@@ -17,6 +19,7 @@ const TABS = [
 
 export default function AdminPanel() {
   const [tab, setTab] = useState('overview');
+  const indicator = useIndicator(tab);
   const [dashboard, setDashboard] = useState(null);
   const [usersData, setUsersData] = useState({ items: [], total: 0 });
   const [search, setSearch] = useState('');
@@ -120,10 +123,10 @@ export default function AdminPanel() {
         <p className="muted">Manage users, roles, activity logs, and platform settings.</p>
       </div>
 
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '24px' }}>
+      <div ref={indicator} className="moving-tabs" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '24px' }}>
         {TABS.map((t) => (
           <button
-            key={t.id}
+            key={t.id} aria-pressed={tab === t.id}
             type="button"
             className={tab === t.id ? 'btn-primary' : 'btn-secondary'}
             onClick={() => {
@@ -145,28 +148,28 @@ export default function AdminPanel() {
           <div className="grid-3" style={{ marginBottom: '24px' }}>
             <div className="card">
               <div className="muted">Total Users</div>
-              <div className="status-value">{counts.total_users ?? 0}</div>
+              <div className="status-value"><Counter value={counts.total_users ?? 0}/></div>
             </div>
             <div className="card">
               <div className="muted">Active Accounts</div>
-              <div className="status-value">{counts.active_users ?? 0}</div>
+              <div className="status-value"><Counter value={counts.active_users ?? 0}/></div>
             </div>
             <div className="card">
               <div className="muted">Disabled Accounts</div>
-              <div className="status-value">{counts.disabled_users ?? 0}</div>
+              <div className="status-value"><Counter value={counts.disabled_users ?? 0}/></div>
             </div>
             <div className="card">
               <div className="muted">Administrators</div>
-              <div className="status-value">{counts.admins ?? 0}</div>
+              <div className="status-value"><Counter value={counts.admins ?? 0}/></div>
             </div>
             <div className="card">
               <div className="muted">Analysts</div>
-              <div className="status-value">{counts.analysts ?? 0}</div>
+              <div className="status-value"><Counter value={counts.analysts ?? 0}/></div>
             </div>
             <div className="card">
               <div className="muted">Analyses / Reports</div>
               <div className="status-value">
-                {counts.total_assessments ?? 0} / {counts.total_reports ?? 0}
+                <Counter value={counts.total_assessments ?? 0}/> / <Counter value={counts.total_reports ?? 0}/>
               </div>
             </div>
           </div>

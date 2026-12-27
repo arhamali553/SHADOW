@@ -1,7 +1,7 @@
 """CRUD operations for AI assistant conversations and messages."""
 
 from bson import ObjectId
-from datetime import datetime
+from datetime import datetime, timezone
 from pymongo.collection import Collection
 
 from app.core.database import db
@@ -48,7 +48,7 @@ def get_conversations_by_owner(owner_id: str):
 def update_conversation(conversation_id: str, update_data: dict) -> bool:
     """Update a conversation's metadata."""
     collection: Collection = db.get_collection(COLLECTION_AI_CONVERSATIONS)
-    update = {"$set": {**update_data, "updated_at": datetime.utcnow()}}
+    update = {"$set": {**update_data, "updated_at": datetime.now(timezone.utc)}}
     result = collection.update_one({"_id": ObjectId(conversation_id)}, update)
     return result.modified_count > 0
 

@@ -226,7 +226,9 @@ class OpenAICompatibleProvider(AIProvider):
         max_tokens: int,
         stream: bool = False,
     ) -> dict:
-        """Send a chat completion request to the provider."""
+        """Send a chat completion request to the provider with bounded retries."""
+        import asyncio
+
         url = f"{self.api_url.rstrip('/')}/chat/completions"
         payload = {
             "model": self.model,
@@ -235,11 +237,42 @@ class OpenAICompatibleProvider(AIProvider):
             "max_tokens": max_tokens,
             "stream": stream,
         }
-        response = await self.client.post(url, headers=self._headers(), json=payload)
-        if response.status_code == 401:
-            raise AIProviderAuthenticationError("Invalid API key")
+        max_attempts = 3
+        response = None
+        last_exc: Exception | None = None
+
+        for attempt in range(max_attempts):
+            try:
+                async with httpx2.AsyncClient(timeout=self.timeout) as client:
+                    response = await client.post(url, headers=self._headers(), json=payload)
+            except httpx2.TimeoutException as exc:
+                last_exc = exc
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise AIProviderConnectionError("AI provider request timed out") from exc
+            except httpx2.ConnectError as exc:
+                last_exc = exc
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise AIProviderConnectionError("Unable to reach AI provider") from exc
+            except Exception as exc:  # noqa: BLE001
+                raise AIProviderError("AI provider request failed") from exc
+
+            if response.status_code in (429, 500, 502, 503, 504) and attempt < max_attempts - 1:
+                await asyncio.sleep(0.5 * (attempt + 1))
+                continue
+            break
+
+        if response is None:
+            raise AIProviderConnectionError("Unable to reach AI provider") from last_exc
+        if response.status_code in (401, 403):
+            raise AIProviderAuthenticationError("Invalid or unauthorized AI API key")
+        if response.status_code == 404:
+            raise AIProviderError(f"Configured model '{self.model}' is unavailable")
         if response.status_code == 429:
-            raise AIProviderRateLimitError("Rate limit exceeded")
+            raise AIProviderRateLimitError("AI provider rate limit or quota exceeded")
         if response.status_code != 200:
             raise AIProviderError(f"Provider error: HTTP {response.status_code}")
         data = response.json()
@@ -297,6 +330,155 @@ class OpenAICompatibleProvider(AIProvider):
         return max(1, len(text) // 4)
 
 
+class GeminiProvider(AIProvider):
+    """Official Google Gemini SDK provider (google-genai) with retries & safe errors."""
+
+    def __init__(self, api_key: str, model: str = "gemini-2.5-flash", timeout: int = 30) -> None:
+        super().__init__(
+            api_url="https://generativelanguage.googleapis.com",
+            api_key=api_key,
+            model=model,
+            timeout=timeout,
+        )
+        self._sdk_client = None
+
+    def _get_sdk_client(self):
+        if self._sdk_client is None:
+            from google import genai
+            self._sdk_client = genai.Client(api_key=self.api_key)
+        return self._sdk_client
+
+    async def check_connection(self) -> dict:
+        if not self.api_key:
+            return {
+                "connected": False,
+                "provider": "gemini",
+                "model": self.model,
+                "error_message": "GEMINI_API_KEY is not configured",
+            }
+        try:
+            import asyncio
+            client = self._get_sdk_client()
+            models = await asyncio.wait_for(
+                asyncio.to_thread(lambda: list(client.models.list())),
+                timeout=self.timeout,
+            )
+            names = [getattr(m, "name", "") for m in models]
+            if names and not any(self.model in n for n in names):
+                flash_models = [n.split("/")[-1] for n in names if "flash" in n.lower()]
+                if flash_models:
+                    self.model = flash_models[0]
+            return {
+                "connected": True,
+                "provider": "gemini",
+                "model": self.model,
+                "error_message": None,
+            }
+        except Exception as exc:  # noqa: BLE001
+            msg = str(exc)
+            low = msg.lower()
+            if "401" in low or "403" in low or "api key" in low or "permission" in low:
+                err = "Authentication failed (check GEMINI_API_KEY)"
+            elif "429" in low or "quota" in low or "resource_exhausted" in low:
+                err = "Gemini quota or rate limit exceeded"
+            else:
+                err = "Unable to connect to Gemini API"
+            return {
+                "connected": False,
+                "provider": "gemini",
+                "model": self.model,
+                "error_message": err,
+            }
+
+    async def chat_completion(
+        self,
+        messages: list[dict],
+        temperature: float,
+        max_tokens: int,
+        stream: bool = False,
+    ) -> dict:
+        import asyncio
+        from google.genai import types
+
+        if not self.api_key:
+            raise AIProviderAuthenticationError("GEMINI_API_KEY is not configured")
+
+        system_parts = [m["content"] for m in messages if m.get("role") == "system" and m.get("content")]
+        convo_parts = [
+            f"{m.get('role', 'user').upper()}: {m.get('content', '')}"
+            for m in messages
+            if m.get("role") != "system"
+        ]
+        prompt_text = "\n\n".join(convo_parts) if convo_parts else "Hello"
+        system_instruction = "\n".join(system_parts) if system_parts else None
+
+        config = types.GenerateContentConfig(
+            temperature=temperature,
+            max_output_tokens=max_tokens,
+            system_instruction=system_instruction,
+        )
+
+        client = self._get_sdk_client()
+        max_attempts = 3
+        last_exc: Exception | None = None
+        for attempt in range(max_attempts):
+            try:
+                resp = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        client.models.generate_content,
+                        model=self.model,
+                        contents=prompt_text,
+                        config=config,
+                    ),
+                    timeout=self.timeout,
+                )
+                usage = getattr(resp, "usage_metadata", None)
+                in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
+                out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
+                return {
+                    "content": getattr(resp, "text", "") or "",
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "total_tokens": in_tok + out_tok,
+                }
+            except asyncio.TimeoutError as exc:
+                last_exc = exc
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise AIProviderConnectionError("Gemini request timed out") from exc
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                low = str(exc).lower()
+                if "401" in low or "403" in low or "api key" in low or "invalid" in low:
+                    raise AIProviderAuthenticationError("Invalid or unauthorized GEMINI_API_KEY") from exc
+                if "404" in low or "not found" in low:
+                    raise AIProviderError(f"Configured Gemini model '{self.model}' is unavailable") from exc
+                if "429" in low or "quota" in low or "resource_exhausted" in low:
+                    if attempt < max_attempts - 1:
+                        await asyncio.sleep(0.75 * (attempt + 1))
+                        continue
+                    raise AIProviderRateLimitError("Gemini rate limit or quota exceeded") from exc
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise AIProviderError("Gemini request failed") from exc
+        raise AIProviderConnectionError("Gemini request failed") from last_exc
+
+    async def stream_chat_completion(
+        self,
+        messages: list[dict],
+        temperature: float,
+        max_tokens: int,
+    ):
+        res = await self.chat_completion(messages, temperature, max_tokens, stream=False)
+        if res.get("content"):
+            yield res["content"]
+
+    def estimate_tokens(self, text: str) -> int:
+        return max(1, len(text) // 4) if text else 0
+
+
 def create_provider(
     provider_type: str | None = None,
     api_url: str | None = None,
@@ -309,8 +491,20 @@ def create_provider(
     """
     provider_type = provider_type or settings.ai_provider
     api_url = api_url or settings.ai_api_url
-    api_key = api_key or settings.ai_api_key
+    api_key = api_key or settings.ai_api_key or settings.gemini_api_key
     model = model or settings.ai_model
+
+    if provider_type == "gemini":
+        gemini_model = (
+            "gemini-2.5-flash"
+            if not model or model == "gpt-3.5-turbo"
+            else model
+        )
+        return GeminiProvider(
+            api_key=api_key or "",
+            model=gemini_model,
+            timeout=settings.ai_timeout_seconds,
+        )
 
     if provider_type in ("openai", "azure_openai", "ollama", "custom"):
         return OpenAICompatibleProvider(

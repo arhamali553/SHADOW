@@ -1,14 +1,18 @@
+import { useRows } from '../components/Motion';
 /**
  * Polished My Reports Page.
  * 44px controls, full-width table, format badges, clean date formatting, aligned buttons.
  */
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Download, Eye, Plus } from 'lucide-react';
 import { analyticsApi, assessmentApi, reportApi } from '../api/apiService';
+import { useAuthHook } from '../hooks/useAuth';
 
 export default function Reports() {
+  const { logout } = useAuthHook();
+  const navigate = useNavigate();
   const [reports, setReports] = useState([]);
   const [assessments, setAssessments] = useState([]);
   const [analytics, setAnalytics] = useState(null);
@@ -45,8 +49,23 @@ export default function Reports() {
   useEffect(() => {
     const controller = new AbortController();
     loadData(controller.signal);
-    return () => controller.abort();
-  }, []);
+
+    // On cross-account sign-out, clear cached reports/dashboard data so a
+    // newly signed-in account never sees the previous user's private reports.
+    const onSignedOut = () => {
+      controller.abort();
+      setReports([]);
+      setAssessments([]);
+      setAnalytics(null);
+      setError('');
+      navigate('/dashboard', { replace: true });
+    };
+    window.addEventListener('shadow:signed-out', onSignedOut);
+    return () => {
+      controller.abort();
+      window.removeEventListener('shadow:signed-out', onSignedOut);
+    };
+  }, [navigate, logout]);
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -90,6 +109,7 @@ export default function Reports() {
     return new Date(r.created_at).getTime() >= cutoff;
   });
 
+  const rows = useRows(filtered);
   return (
     <div className="page">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
@@ -164,11 +184,11 @@ export default function Reports() {
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={rows}>
                 {filtered.map((r) => {
                   const fmt = String(r.report_format || 'pdf').toUpperCase();
                   return (
-                    <tr key={r.id}>
+                    <tr data-id={r.id} key={r.id}>
                       <td style={{ fontWeight: 500 }}>{r.title}</td>
                       <td>
                         {r.created_at
@@ -208,12 +228,12 @@ export default function Reports() {
         <button
           type="button"
           className="btn-secondary"
-          onClick={() => setShowHistory((v) => !v)}
+          aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}
         >
           {showHistory ? 'Hide Assessment History & Summary' : 'Show Assessment History & Summary'}
         </button>
 
-        {showHistory && (
+        <div className="fold" inert={!showHistory} data-open={showHistory}><div>
           <div style={{ marginTop: '16px' }}>
             {analytics && (
               <p className="muted">
@@ -234,7 +254,7 @@ export default function Reports() {
               </ul>
             )}
           </div>
-        )}
+        </div></div>
       </div>
     </div>
   );

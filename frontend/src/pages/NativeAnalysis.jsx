@@ -287,16 +287,16 @@ export default function NativeAnalysis() {
                         <button
                           type="button"
                           className="btn-ghost"
-                          onClick={() => setExpandedTech((p) => ({ ...p, [key]: !p[key] }))}
+                          aria-expanded={isOpen} onClick={() => setExpandedTech((p) => ({ ...p, [key]: !p[key] }))}
                         >
                           {isOpen ? 'Hide Technical Details' : 'Show Technical Details'}
                         </button>
-                        {isOpen && (
+                        <div className="fold" inert={!isOpen} data-open={isOpen}><div>
                           <div style={{ marginTop: '8px', fontSize: '0.85rem' }} className="muted">
                             <div>Severity: {f.severity} | Reference: {f.cwe || 'N/A'} | {f.owasp || ''}</div>
                             {f.evidence && <div>Evidence: <code>{f.evidence}</code></div>}
                           </div>
-                        )}
+                        </div></div>
                       </div>
                     );
                   })}
